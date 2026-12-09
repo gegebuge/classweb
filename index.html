@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026届7班 · 班级网站</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <!-- 页面不存放任何预设内容，全部由 data/*.txt 读取；读取失败会显示提示。 -->
+    <header class="site-header" id="top">
+        <div class="wrap header-inner">
+            <a class="brand" href="#top">
+                <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="3" y="5" width="26" height="22" rx="5" fill="#fb7299"/>
+                    <path d="M9 11h14M9 16h14M9 21h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="brand-text">
+                    <span class="brand-name" id="brand-name"></span>
+                </span>
+            </a>
+            <nav class="nav" aria-label="主导航">
+                <a href="#notice">公告</a>
+                <a href="#schedule">课表</a>
+                <a href="#members">班委</a>
+                <a href="#roster">花名册</a>
+                <a href="#contact">联系</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <section class="overview" id="overview" aria-label="班级概览"></section>
+
+        <section id="notice" class="panel reveal">
+            <div class="panel-head">
+                <h2>班级公告</h2>
+                <span class="panel-note" id="notice-note"></span>
+            </div>
+            <ul class="notice-list" id="notice-list"></ul>
+        </section>
+
+        <section id="schedule" class="panel reveal">
+            <div class="panel-head">
+                <h2>课程表<span class="term-label" id="term-label"></span></h2>
+                <div class="head-right">
+                    <div class="term-switch" id="term-switch" role="group" aria-label="时令切换">
+                        <button type="button" data-term="summer">夏令时</button>
+                        <button type="button" data-term="winter">冬令时</button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-wrap schedule-table-wrap">
+                <table class="schedule-table">
+                    <thead id="schedule-head"></thead>
+                    <tbody id="schedule-body"></tbody>
+                </table>
+            </div>
+            <div class="schedule-mobile" id="schedule-mobile">
+                <div class="day-tabs" id="day-tabs" role="tablist" aria-label="选择星期"></div>
+                <div class="day-list" id="day-list"></div>
+            </div>
+            <div id="schedule-error"></div>
+        </section>
+
+        <section id="members" class="panel reveal">
+            <div class="panel-head">
+                <h2>班委</h2>
+                <span class="panel-note" id="members-note"></span>
+            </div>
+            <ul class="member-grid" id="member-list"></ul>
+        </section>
+
+        <section id="roster" class="panel reveal">
+            <div class="panel-head">
+                <h2>花名册</h2>
+                <span class="panel-note" id="roster-note"></span>
+            </div>
+            <div class="roster-grid" id="roster-grid"></div>
+        </section>
+
+        <section id="contact" class="panel reveal">
+            <div class="panel-head">
+                <h2>联系班级</h2>
+            </div>
+            <div class="contact-row" id="contact-list"></div>
+            <p class="contact-hint" id="contact-hint"></p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap" id="footer-text"></div>
+    </footer>
+
+    <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
+    <script src="assets/js/main.js"></script>
+</body>
+</html>
