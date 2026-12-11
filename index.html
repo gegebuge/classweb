@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2026届7班 · 班级网站</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261211m">
 </head>
 <body>
     <!-- 页面不存放任何预设内容，全部由 data/*.txt 读取；读取失败会显示提示。 -->
@@ -22,7 +22,7 @@
             <nav class="nav" aria-label="主导航">
                 <a href="#notice">公告</a>
                 <a href="#schedule">课表</a>
-                <a href="#members">班委</a>
+                <a href="#staff">分工</a>
                 <a href="#roster">花名册</a>
                 <a href="#contact">联系</a>
             </nav>
@@ -63,12 +63,35 @@
             <div id="schedule-error"></div>
         </section>
 
-        <section id="members" class="panel reveal">
+        <section id="staff" class="panel reveal">
             <div class="panel-head">
-                <h2>班委</h2>
-                <span class="panel-note" id="members-note"></span>
+                <h2>班级分工</h2>
+                <span class="panel-note" id="staff-note"></span>
             </div>
-            <ul class="member-grid" id="member-list"></ul>
+
+            <div class="staff-block">
+                <div class="staff-head">
+                    <h3>班委</h3>
+                    <span class="staff-count" id="members-note"></span>
+                </div>
+                <div class="member-grid" id="member-list"></div>
+            </div>
+
+            <div class="staff-block">
+                <div class="staff-head">
+                    <h3>课代表</h3>
+                    <span class="staff-count" id="rep-note"></span>
+                </div>
+                <div class="member-grid" id="rep-list"></div>
+            </div>
+
+            <div class="staff-block">
+                <div class="staff-head">
+                    <h3>值日班长</h3>
+                    <span class="staff-count" id="duty-note"></span>
+                </div>
+                <div class="duty-grid" id="duty-grid"></div>
+            </div>
         </section>
 
         <section id="roster" class="panel reveal">
@@ -77,6 +100,7 @@
                 <span class="panel-note" id="roster-note"></span>
             </div>
             <div class="roster-grid" id="roster-grid"></div>
+            <button type="button" class="roster-toggle" id="roster-toggle" hidden>展开全部</button>
         </section>
 
         <section id="contact" class="panel reveal">
@@ -93,6 +117,6 @@
     </footer>
 
     <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
-    <script src="assets/js/main.js"></script>
+    <script src="assets/js/main.js?v=20261211m"></script>
 </body>
 </html>

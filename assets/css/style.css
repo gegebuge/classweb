@@ -258,25 +258,42 @@ ul { list-style: none; }
 .day-row .d-course small { font-size: 10px; color: var(--text-secondary); }
 .day-row.is-merged .d-course { color: var(--text-secondary); }
 
-/* 班委 */
+/* 班级分工：班委 / 课代表 / 值日班长 三块同卡 */
+.staff-block + .staff-block {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
+}
+.staff-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 7px;
+}
+.staff-head h3 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: .3px;
+}
+.staff-count { font-size: 11px; color: var(--text-secondary); opacity: .75; }
+.staff-empty { grid-column: 1 / -1; font-size: 12px; color: var(--text-secondary); opacity: .7; }
+
+/* 班委：一个职务一张卡，卡内可放多人 */
 .member-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(125px, 18vw, 170px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(148px, 22vw, 210px), 1fr));
     gap: 8px;
 }
-.member-item {
+.member-role {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    padding: 12px 6px;
+    padding: 8px 10px 9px;
     background: rgba(255,255,255,0.3);
     border: 1px solid var(--border-soft);
     border-radius: 8px;
     transition: transform .2s ease, background .2s ease;
 }
-.member-item::before {
+.member-role::before {
     content: "";
     position: absolute;
     top: 0; left: 50%;
@@ -286,27 +303,58 @@ ul { list-style: none; }
     transform: translateX(-50%);
     transition: width .2s ease;
 }
-.member-item:hover { transform: translateY(-2px); background: var(--bg-card-hover); }
-.member-item:hover::before { width: 100%; }
-.avatar {
-    display: grid;
-    place-items: center;
-    width: 38px; height: 38px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: #fff;
-    font-size: 16px;
+.member-role:hover { transform: translateY(-2px); background: var(--bg-card-hover); }
+.member-role:hover::before { width: 100%; }
+.role-title {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    letter-spacing: .3px;
+}
+.role-people { display: flex; flex-wrap: wrap; gap: 5px 10px; }
+.person {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    font-size: 13px;
     font-weight: 600;
 }
-.m-name { font-size: 13px; font-weight: 600; }
-.m-role { font-size: 11px; color: var(--text-secondary); }
+
+/* 值日班长 */
+.duty-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 17vw, 168px), 1fr));
+    gap: 8px;
+}
+.duty-day {
+    position: relative;
+    padding: 7px 9px 8px;
+    background: rgba(255,255,255,0.3);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    transition: transform .2s ease, background .2s ease;
+}
+.duty-day:hover { transform: translateY(-2px); background: var(--bg-card-hover); }
+.duty-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: .3px;
+}
+.duty-day.is-today { background: rgba(251,114,153,.1); border-color: rgba(251,114,153,.45); }
+.duty-day.is-today .duty-label { color: var(--primary-dark); font-weight: 600; }
+.duty-day .role-people { gap: 4px 9px; }
 
 /* 花名册 */
 .roster-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(116px, 14vw, 150px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 12vw, 132px), 1fr));
     gap: 5px 8px;
 }
+.student-item.is-folded { display: none; }
 .student-item {
     display: flex;
     align-items: center;
@@ -324,6 +372,21 @@ ul { list-style: none; }
 .student-status.walk { color: var(--primary-dark); }
 .student-status.board { color: var(--text-secondary); }
 .student-status.unknown { color: var(--text-secondary); opacity: .7; }
+.roster-toggle {
+    display: block;
+    margin: 10px auto 0;
+    padding: 5px 16px;
+    border: 1px solid rgba(251,114,153,.45);
+    border-radius: 5px;
+    background: rgba(255,255,255,0.4);
+    color: var(--primary-dark);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease;
+}
+.roster-toggle:hover { background: rgba(251,114,153,.12); border-color: var(--primary); }
+.roster-toggle[hidden] { display: none; }
 
 /* 联系 */
 .contact-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
