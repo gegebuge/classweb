@@ -375,7 +375,7 @@
         });
     }
 
-    /* ---------- 可折叠栏目：默认收起，点标题或导航展开（同时只开一个） ---------- */
+    /* ---------- 可折叠栏目：默认收起，点标题展开（同时只开一个） ---------- */
 
     var collapsibles = Array.prototype.slice.call(document.querySelectorAll('.panel-collapsible'));
 
@@ -405,27 +405,6 @@
             if (e.key !== 'Enter' && e.key !== ' ') return;
             e.preventDefault();
             togglePanel(panel);
-        });
-    });
-
-    // 导航：点了哪个栏目就自动展开哪个；等折叠动画结束后再对齐一次位置
-    var navScrollTimer = null;
-    document.querySelectorAll('.nav a[href^="#"]').forEach(function (link) {
-        link.addEventListener('click', function (e) {
-            var href = link.getAttribute('href');
-            var target = href.length > 1 ? document.querySelector(href) : null;
-            if (!target) return;
-            e.preventDefault();
-            if (target.classList.contains('panel-collapsible')) {
-                collapsibles.forEach(function (p) { if (p !== target) setPanel(p, false); });
-                setPanel(target, true);
-            }
-            if (history.replaceState) history.replaceState(null, '', href);
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            clearTimeout(navScrollTimer);
-            navScrollTimer = setTimeout(function () {
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 340);
         });
     });
 

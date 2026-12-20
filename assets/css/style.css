@@ -31,7 +31,7 @@ ul { list-style: none; }
     padding: 0 24px;
 }
 
-/* 顶部导航 */
+/* 顶栏：只留班名 */
 .site-header {
     position: sticky;
     top: 0;
@@ -58,16 +58,6 @@ ul { list-style: none; }
 .brand-mark { width: 28px; height: 28px; flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
 .brand-name { font-size: 16px; font-weight: 700; letter-spacing: .5px; }
-
-.nav { display: flex; gap: 4px; }
-.nav a {
-    padding: 6px 12px;
-    border-radius: 6px;
-    color: var(--text-secondary);
-    font-size: 13px;
-    transition: color .2s ease, transform .2s ease;
-}
-.nav a:hover { color: var(--primary-dark); transform: translateY(-1px); }
 
 /* 班级概览 */
 .overview {
@@ -535,8 +525,6 @@ a.contact-card:hover { transform: translateY(-2px); background: var(--bg-card-ho
 /* 响应式 */
 @media (max-width: 860px) {
     .wrap { padding: 0 14px; }
-    .nav { gap: 0; }
-    .nav a { padding: 5px 7px; font-size: 12px; }
     .panel-head { flex-wrap: wrap; gap: 6px; }
     .overview { grid-template-columns: repeat(2, 1fr); }
     .overview-item:nth-child(3) { border-left: none; }
@@ -550,18 +538,14 @@ a.contact-card:hover { transform: translateY(-2px); background: var(--bg-card-ho
 }
 
 @media (max-width: 560px) {
-    html { scroll-padding-top: 76px; }
-    .header-inner { flex-wrap: wrap; height: auto; padding: 7px 14px 6px; row-gap: 2px; column-gap: 8px; }
-    .site-header.scrolled .header-inner { height: auto; padding: 6px 14px 5px; }
-    /* 放得下就和班名同一行靠右；放不下自动折到第二行居中，不再拉满整行的两端 */
-    .nav { flex: 1 1 auto; justify-content: center; gap: 2px; }
-    .nav a { padding: 4px 6px; }
+    html { scroll-padding-top: 56px; }
+    .header-inner { height: auto; padding: 8px 14px 7px; }
+    .site-header.scrolled .header-inner { height: auto; padding: 7px 14px 6px; }
 }
 
 @media (max-width: 480px) {
     .brand-name { font-size: 15px; }
     .brand-mark { width: 24px; height: 24px; }
-    .nav a { padding: 4px 5px; font-size: 11px; }
     .day-row { grid-template-columns: 32px 78px 1fr; gap: 6px; padding: 6px 0; }
     .contact-row { grid-template-columns: 1fr; }
 }
@@ -590,8 +574,7 @@ a.contact-card:hover { transform: translateY(-2px); background: var(--bg-card-ho
 }
 .admin-entry:hover { opacity: 1; color: var(--primary-dark); border-color: rgba(251,114,153,.45); }
 
-/* 管理模式：隐藏普通内容与导航，只留后台表单 */
-body.admin-mode .site-header .nav { display: none; }
+/* 管理模式：隐藏普通内容，只留后台表单 */
 body.admin-mode main > :not(#admin-area) { display: none; }
 body.admin-mode .site-footer { display: none; }
 .admin-area { padding-top: 18px; padding-bottom: 84px; }
