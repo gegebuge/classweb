@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2026届7班 · 班级网站</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=20261211m">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261220c">
 </head>
 <body>
-    <!-- 页面不存放任何预设内容，全部由 data/*.txt 读取；读取失败会显示提示。 -->
+    <!-- 页面不存放任何预设内容，全部由 data.txt 读取；读取失败会显示提示。 -->
     <header class="site-header" id="top">
         <div class="wrap header-inner">
             <a class="brand" href="#top">
@@ -22,7 +22,9 @@
             <nav class="nav" aria-label="主导航">
                 <a href="#notice">公告</a>
                 <a href="#schedule">课表</a>
-                <a href="#staff">分工</a>
+                <a href="#members">班委</a>
+                <a href="#rep">课代表</a>
+                <a href="#duty">值日</a>
                 <a href="#roster">花名册</a>
                 <a href="#contact">联系</a>
             </nav>
@@ -40,83 +42,143 @@
             <ul class="notice-list" id="notice-list"></ul>
         </section>
 
-        <section id="schedule" class="panel reveal">
-            <div class="panel-head">
+        <section id="schedule" class="panel panel-collapsible reveal">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="schedule-body">
                 <h2>课程表<span class="term-label" id="term-label"></span></h2>
                 <div class="head-right">
                     <div class="term-switch" id="term-switch" role="group" aria-label="时令切换">
                         <button type="button" data-term="summer">夏令时</button>
                         <button type="button" data-term="winter">冬令时</button>
                     </div>
+                    <span class="chev" aria-hidden="true"></span>
                 </div>
             </div>
-            <div class="table-wrap schedule-table-wrap">
-                <table class="schedule-table">
-                    <thead id="schedule-head"></thead>
-                    <tbody id="schedule-body"></tbody>
-                </table>
-            </div>
-            <div class="schedule-mobile" id="schedule-mobile">
-                <div class="day-tabs" id="day-tabs" role="tablist" aria-label="选择星期"></div>
-                <div class="day-list" id="day-list"></div>
-            </div>
-            <div id="schedule-error"></div>
-        </section>
-
-        <section id="staff" class="panel reveal">
-            <div class="panel-head">
-                <h2>班级分工</h2>
-                <span class="panel-note" id="staff-note"></span>
-            </div>
-
-            <div class="staff-block">
-                <div class="staff-head">
-                    <h3>班委</h3>
-                    <span class="staff-count" id="members-note"></span>
+            <div class="panel-body" id="schedule-body">
+                <div class="panel-inner">
+                    <div class="table-wrap schedule-table-wrap">
+                        <table class="schedule-table">
+                            <thead id="schedule-head"></thead>
+                            <tbody id="schedule-body-rows"></tbody>
+                        </table>
+                    </div>
+                    <div class="schedule-mobile" id="schedule-mobile">
+                        <div class="day-tabs" id="day-tabs" role="tablist" aria-label="选择星期"></div>
+                        <div class="day-list" id="day-list"></div>
+                    </div>
+                    <div id="schedule-error"></div>
                 </div>
-                <div class="member-grid" id="member-list"></div>
-            </div>
-
-            <div class="staff-block">
-                <div class="staff-head">
-                    <h3>课代表</h3>
-                    <span class="staff-count" id="rep-note"></span>
-                </div>
-                <div class="member-grid" id="rep-list"></div>
-            </div>
-
-            <div class="staff-block">
-                <div class="staff-head">
-                    <h3>值日班长</h3>
-                    <span class="staff-count" id="duty-note"></span>
-                </div>
-                <div class="duty-grid" id="duty-grid"></div>
             </div>
         </section>
 
-        <section id="roster" class="panel reveal">
-            <div class="panel-head">
+        <section id="members" class="panel panel-collapsible reveal">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="members-body">
+                <h2>班委</h2>
+                <div class="head-right">
+                    <span class="panel-note" id="members-note"></span>
+                    <span class="chev" aria-hidden="true"></span>
+                </div>
+            </div>
+            <div class="panel-body" id="members-body">
+                <div class="panel-inner">
+                    <div class="member-grid" id="member-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="rep" class="panel panel-collapsible reveal">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="rep-body">
+                <h2>课代表</h2>
+                <div class="head-right">
+                    <span class="panel-note" id="rep-note"></span>
+                    <span class="chev" aria-hidden="true"></span>
+                </div>
+            </div>
+            <div class="panel-body" id="rep-body">
+                <div class="panel-inner">
+                    <div class="member-grid" id="rep-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="duty" class="panel panel-collapsible reveal">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="duty-body">
+                <h2>值日班长</h2>
+                <div class="head-right">
+                    <span class="panel-note" id="duty-note"></span>
+                    <span class="chev" aria-hidden="true"></span>
+                </div>
+            </div>
+            <div class="panel-body" id="duty-body">
+                <div class="panel-inner">
+                    <div class="duty-grid" id="duty-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roster" class="panel panel-collapsible reveal">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="roster-body">
                 <h2>花名册</h2>
-                <span class="panel-note" id="roster-note"></span>
+                <div class="head-right">
+                    <span class="panel-note" id="roster-note"></span>
+                    <span class="chev" aria-hidden="true"></span>
+                </div>
             </div>
-            <div class="roster-grid" id="roster-grid"></div>
-            <button type="button" class="roster-toggle" id="roster-toggle" hidden>展开全部</button>
+            <div class="panel-body" id="roster-body">
+                <div class="panel-inner">
+                    <div class="roster-grid" id="roster-grid"></div>
+                </div>
+            </div>
         </section>
 
-        <section id="contact" class="panel reveal">
-            <div class="panel-head">
+        <section id="contact" class="panel panel-collapsible reveal">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="contact-body">
                 <h2>联系班级</h2>
+                <div class="head-right">
+                    <span class="chev" aria-hidden="true"></span>
+                </div>
             </div>
-            <div class="contact-row" id="contact-list"></div>
-            <p class="contact-hint" id="contact-hint"></p>
+            <div class="panel-body" id="contact-body">
+                <div class="panel-inner">
+                    <div class="contact-row" id="contact-list"></div>
+                    <p class="contact-hint" id="contact-hint"></p>
+                </div>
+            </div>
         </section>
     </main>
 
     <footer class="site-footer">
-        <div class="wrap" id="footer-text"></div>
+        <div class="wrap">
+            <div id="footer-text"></div>
+            <button type="button" class="admin-entry" id="admin-entry">管理员入口</button>
+        </div>
     </footer>
 
+    <!-- 管理后台：所有 data.txt 中可改的内容都在这里可视化编辑 -->
+    <section class="admin-area" id="admin-area" hidden aria-label="管理后台"></section>
+
+    <div class="admin-modal" id="admin-modal" hidden>
+        <div class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-login-title">
+            <h3 id="admin-login-title">管理员登录</h3>
+            <p class="admin-tip">确认身份后可可视化修改网站全部内容。</p>
+            <form id="admin-login-form" novalidate>
+                <input type="password" id="admin-password" class="admin-input" placeholder="管理员密码" autocomplete="current-password" aria-label="管理员密码">
+                <p class="admin-error" id="admin-error" hidden></p>
+                <div class="admin-dialog-actions">
+                    <button type="button" class="btn-ghost" id="admin-cancel">取消</button>
+                    <button type="submit" class="btn-primary">确认身份</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="admin-bar" id="admin-bar" hidden>
+        <span class="admin-bar-label">管理模式</span>
+        <span class="admin-bar-status" id="admin-status"></span>
+        <button type="button" class="btn-ghost" id="admin-exit">退出管理</button>
+        <button type="button" class="btn-primary" id="admin-save">保存修改</button>
+    </div>
+
     <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
-    <script src="assets/js/main.js?v=20261211m"></script>
+    <script src="assets/js/main.js?v=20261220c"></script>
 </body>
 </html>

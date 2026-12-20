@@ -231,7 +231,7 @@
         document.getElementById('schedule-head').innerHTML = '<tr><th>节次</th><th>时间</th>' + WEEKDAYS.map(function (d, i) {
             return '<th data-day="' + (i + 1) + '">' + d + '</th>';
         }).join('') + '</tr>';
-        document.getElementById('schedule-body').innerHTML = doc.schedule.map(function (r) {
+        document.getElementById('schedule-body-rows').innerHTML = doc.schedule.map(function (r) {
             var body = r.same
                 ? '<td colspan="5" class="merged">' + esc(r.days[0]) + '</td>'
                 : r.days.map(function (c, i) { return courseCell(c, i + 1); }).join('');
@@ -255,7 +255,7 @@
             return '<div class="member-role"><span class="role-title">' + esc(item.role) + '</span>' +
                 '<div class="role-people">' + people + '</div></div>';
         }).join('');
-        grid.innerHTML = html || '<p class="staff-empty">未填写</p>';
+        grid.innerHTML = html || '<p class="grid-empty">未填写</p>';
         set(noteId, total ? groups.length + unit + ' · ' + total + '人' : '');
         return total;
     }
@@ -300,9 +300,6 @@
                 (status ? '<span class="student-status ' + cls + '">' + esc(status) + '</span>' : '') + '</div>';
         }).join('');
         set('roster-note', list.length + '人 · 走读' + walk + ' / 寄宿' + board);
-        // 立刻算一次，再等一帧校准（字体加载、滚动条出现都可能改变可用宽度）
-        applyRosterFold();
-        requestAnimationFrame(applyRosterFold);
     }
 
     function renderContact(list) {
@@ -378,71 +375,68 @@
         });
     }
 
-    /* ---------- 花名册超过 6 行自动折叠 ---------- */
+    /* ---------- 可折叠栏目：默认收起，点标题或导航展开（同时只开一个） ---------- */
 
-    var ROSTER_ROWS = 6;
-    var ROSTER_MAX_COLS = 6;
-    var rosterExpanded = false;
-    var rosterToggle = document.getElementById('roster-toggle');
+    var collapsibles = Array.prototype.slice.call(document.querySelectorAll('.panel-collapsible'));
 
-    function applyRosterFold() {
-        var grid = document.getElementById('roster-grid');
-        if (!grid) return;
-        var items = grid.querySelectorAll('.student-item');
-        if (!items.length) return;
-        // 先取容器自然列数，列数封顶 6
-        grid.style.gridTemplateColumns = '';
-        var natural = window.getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
-        var cols = Math.min(natural, ROSTER_MAX_COLS);
-        grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
-        // 行数封顶 6，超出的收起
-        var limit = cols * ROSTER_ROWS;
-        var canFold = items.length > limit;
-        var collapsed = canFold && !rosterExpanded;
-        Array.prototype.forEach.call(items, function (el, i) {
-            el.classList.toggle('is-folded', collapsed && i >= limit);
+    function setPanel(panel, open) {
+        var head = panel.querySelector('.panel-head');
+        if (!head) return;
+        panel.classList.toggle('is-open', open);
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function togglePanel(panel) {
+        var open = !panel.classList.contains('is-open');
+        if (open) collapsibles.forEach(function (p) { if (p !== panel) setPanel(p, false); });
+        setPanel(panel, open);
+    }
+
+    collapsibles.forEach(function (panel) {
+        var head = panel.querySelector('.panel-head');
+        if (!head) return;
+        head.addEventListener('click', function (e) {
+            // 时令切换按钮属于操作，不触发折叠
+            if (e.target.closest('.term-switch')) return;
+            togglePanel(panel);
         });
-        if (rosterToggle) {
-            rosterToggle.hidden = !canFold;
-            rosterToggle.textContent = rosterExpanded ? '收起' : '展开全部';
-        }
-        return { cols: cols, limit: limit, total: items.length };
-    }
-
-    if (rosterToggle) {
-        rosterToggle.addEventListener('click', function () {
-            rosterExpanded = !rosterExpanded;
-            applyRosterFold();
+        head.addEventListener('keydown', function (e) {
+            if (e.target !== head) return;
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            togglePanel(panel);
         });
-    }
-
-    // 拖动画布/侧栏不会触发 window.resize，直接盯容器宽度变化
-    var foldWidth = -1;
-    var foldQueued = false;
-    function queueFold(width) {
-        if (typeof width === 'number') {
-            if (Math.abs(width - foldWidth) < 1) return;
-            foldWidth = width;
-        }
-        if (foldQueued) return;
-        foldQueued = true;
-        requestAnimationFrame(function () {
-            foldQueued = false;
-            applyRosterFold();
-        });
-    }
-    if ('ResizeObserver' in window) {
-        var rosterGridEl = document.getElementById('roster-grid');
-        if (rosterGridEl) {
-            new ResizeObserver(function (entries) {
-                queueFold(entries[0].contentRect.width);
-            }).observe(rosterGridEl);
-        }
-    }
-    window.addEventListener('resize', function () {
-        foldWidth = -1;
-        queueFold();
     });
+
+    // 导航：点了哪个栏目就自动展开哪个；等折叠动画结束后再对齐一次位置
+    var navScrollTimer = null;
+    document.querySelectorAll('.nav a[href^="#"]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            var href = link.getAttribute('href');
+            var target = href.length > 1 ? document.querySelector(href) : null;
+            if (!target) return;
+            e.preventDefault();
+            if (target.classList.contains('panel-collapsible')) {
+                collapsibles.forEach(function (p) { if (p !== target) setPanel(p, false); });
+                setPanel(target, true);
+            }
+            if (history.replaceState) history.replaceState(null, '', href);
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            clearTimeout(navScrollTimer);
+            navScrollTimer = setTimeout(function () {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 340);
+        });
+    });
+
+    // 带锚点直接打开时，对应栏目也展开
+    function openFromHash() {
+        if (!location.hash) return;
+        var target = document.querySelector(location.hash);
+        if (target && target.classList.contains('panel-collapsible')) setPanel(target, true);
+    }
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
 
     /* ---------- 整卡点击复制 + 气泡提示 ---------- */
 
@@ -505,28 +499,29 @@
         showError('contact-list', DATA_FILE);
     }
 
-    fetchText(DATA_FILE).then(function (text) {
-        doc = parseDoc(text);
-
+    function prepareDoc(d) {
         // 花名册要先建好，班委和值日的座号引用要查它
-        doc.roster = buildRoster(doc.students);
+        d.roster = buildRoster(d.students);
 
         // 课程：把「每天」或逐天字段拍成五天数组
-        doc.schedule.forEach(function (r) {
+        d.schedule.forEach(function (r) {
             r['节次'] = r.title;
-            r.days = WEEKDAYS.map(function (d) {
-                return (r[d] || r['每天'] || '').trim();
+            r.days = WEEKDAYS.map(function (day) {
+                return (r[day] || r['每天'] || '').trim();
             });
             r.same = r.days.every(function (c) { return c === r.days[0]; });
         });
 
         // 公告：标题行「日期 类型」拆开
-        doc.notice.forEach(function (r) {
+        d.notice.forEach(function (r) {
             var m = /^(\S+)\s*(.*)$/.exec(r.title || '');
             r['日期'] = m ? m[1] : '';
             r['类型'] = (m && m[2]) ? m[2] : '其他';
         });
+        return d;
+    }
 
+    function renderAll() {
         if (Object.keys(doc.info).length) renderInfo(doc.info);
         else { showError('overview', DATA_FILE); set('footer-text', '数据读取失败'); }
 
@@ -542,28 +537,21 @@
             showError('schedule-error', DATA_FILE);
         }
 
-        // 班级分工：班委 / 课代表 / 值日班长 共用一张卡
+        // 班委 / 课代表 / 值日班长 各自独立面板
         var groups = groupPairs(doc.members, doc.roster, '班委');
+        if (groups.length) renderRoleCards(groups, 'member-list', 'members-note', '个职务');
+        else showError('member-list', DATA_FILE);
+
+        // 课代表允许为空（还没填），只显示「未填写」，不算读取失败
         var reps = groupPairs(doc.rep, doc.roster, '课代表');
+        renderRoleCards(reps, 'rep-list', 'rep-note', '科');
+
         var duty = doc.duty.map(function (pair) {
             return { day: pair[0], people: resolveNames(pair[1], doc.roster) };
         });
         duty.forEach(function (d) { checkAgainstRoster(d.people, '值日班长「' + d.day + '」', doc.roster); });
-
-        var headcount = {};
-        function countIn(list) {
-            list.forEach(function (item) { item.people.forEach(function (n) { headcount[n] = true; }); });
-        }
-        countIn(groups); countIn(reps); countIn(duty);
-
-        var ok = 0;
-        if (groups.length) { renderRoleCards(groups, 'member-list', 'members-note', '个职务'); ok++; }
-        else showError('member-list', DATA_FILE);
-        // 课代表允许为空（还没填），只显示「未填写」，不算读取失败
-        renderRoleCards(reps, 'rep-list', 'rep-note', '科');
-        if (duty.length) { renderDuty(duty); ok++; }
+        if (duty.length) renderDuty(duty);
         else showError('duty-grid', DATA_FILE);
-        if (ok) set('staff-note', Object.keys(headcount).length + '人');
 
         if (doc.roster.length) renderRoster(doc.roster);
         else showError('roster-grid', DATA_FILE);
@@ -572,8 +560,449 @@
         else showError('contact-list', DATA_FILE);
 
         highlightToday();
+    }
+
+    fetchText(DATA_FILE).then(function (text) {
+        doc = prepareDoc(parseDoc(text));
+        renderAll();
     }).catch(function (err) {
         console.warn('[班级网站] 读取 data.txt 失败', err);
         failAll();
     });
+
+    /* ---------- 管理员模式：密码确认后可可视化修改全部 data.txt 内容 ---------- */
+
+    var ADMIN_PASSWORD = '164489018password!!!';
+    var adminOn = false;
+    var adminArea = document.getElementById('admin-area');
+    var adminBar = document.getElementById('admin-bar');
+    var adminStatus = document.getElementById('admin-status');
+    var adminModal = document.getElementById('admin-modal');
+    var adminEntry = document.getElementById('admin-entry');
+    var adminPwd = document.getElementById('admin-password');
+    var adminError = document.getElementById('admin-error');
+
+    function aText(el) {
+        return el ? String(el.value == null ? '' : el.value).replace(/\s*\n\s*/g, ' ').trim() : '';
+    }
+    function aField(row, f) {
+        return aText(row.querySelector('[data-f="' + f + '"]'));
+    }
+    function delBtn() {
+        return '<button type="button" class="arow-del" data-del title="删除这一行">删除</button>';
+    }
+    function adminSection(title, note, body) {
+        return '<section class="panel admin-section"><div class="panel-head"><h2>' + esc(title) + '</h2>' +
+            '<span class="panel-note">' + esc(note || '') + '</span></div>' + body + '</section>';
+    }
+
+    // ---- 各区块的行模板（渲染与新增共用） ----
+
+    function noticeRow(r) {
+        r = r || {};
+        return '<div class="arow" data-row="notice">' +
+            '<div class="arow-top">' +
+            '<label class="afield sm"><span>日期</span><input type="text" data-f="日期" value="' + esc(r['日期'] || '') + '" placeholder="如 12.11"></label>' +
+            '<label class="afield sm"><span>类型</span><input type="text" data-f="类型" list="notice-types" value="' + esc(r['类型'] || '其他') + '" placeholder="重要 / 班务 / 其他"></label>' +
+            delBtn() + '</div>' +
+            '<label class="afield"><span>标题</span><input type="text" data-f="标题" value="' + esc(r['标题'] || '') + '"></label>' +
+            '<label class="afield"><span>内容</span><textarea rows="2" data-f="内容">' + esc(r['内容'] || '') + '</textarea></label>' +
+            '</div>';
+    }
+
+    function segOptions(seg) {
+        seg = String(seg || 'am').toLowerCase() === 'pm' ? 'pm' : 'am';
+        return '<option value="am"' + (seg === 'am' ? ' selected' : '') + '>上午 am</option>' +
+            '<option value="pm"' + (seg === 'pm' ? ' selected' : '') + '>下午 pm</option>';
+    }
+
+    function scheduleRow(r) {
+        r = r || {};
+        var daily = !!r.same;
+        var days = r.days || ['', '', '', '', ''];
+        var five = WEEKDAYS.map(function (d, i) {
+            return '<label class="afield sm"><span>' + d + '</span><input type="text" data-f="' + d + '" value="' + esc(days[i] || '') + '"></label>';
+        }).join('');
+        return '<div class="arow" data-row="schedule">' +
+            '<div class="arow-top">' +
+            '<label class="afield xs"><span>节次</span><input type="text" data-f="节次" value="' + esc(r['节次'] || '') + '" placeholder="如 1"></label>' +
+            '<label class="afield sm"><span>时间</span><input type="text" data-f="时间" value="' + esc(r['时间'] || '') + '" placeholder="07:45-08:25"></label>' +
+            '<label class="afield xs"><span>时段</span><select data-f="时段">' + segOptions(r['时段']) + '</select></label>' +
+            '<label class="acheck"><input type="checkbox" data-f="daily"' + (daily ? ' checked' : '') + '><span>每天</span></label>' +
+            delBtn() + '</div>' +
+            '<div class="adays" data-daily' + (daily ? '' : ' hidden') + '><label class="afield"><span>每天课程</span><input type="text" data-f="每天" value="' + esc(days[0] || '') + '"></label></div>' +
+            '<div class="adays is-five"' + (daily ? ' hidden' : '') + '>' + five + '</div>' +
+            '<p class="ahint">课程写成「课程(老师)」会自动拆成两行显示；时段选下午(pm)冬令时会自动提前 20 分钟。</p>' +
+            '</div>';
+    }
+
+    function pairRow(tag, keyLabel, valLabel, pair) {
+        pair = pair || ['', ''];
+        return '<div class="arow arow-compact" data-row="' + tag + '">' +
+            '<label class="afield sm"><span>' + esc(keyLabel) + '</span><input type="text" data-f="key" value="' + esc(pair[0]) + '"></label>' +
+            '<label class="afield"><span>' + esc(valLabel) + '</span><input type="text" data-f="val" value="' + esc(pair[1]) + '" placeholder="多人用顿号隔开，可填座号"></label>' +
+            delBtn() + '</div>';
+    }
+
+    function studentRow(pair) {
+        pair = pair || ['', '走读'];
+        var st = String(pair[1] || '').trim();
+        var opts = [['走读', '走读'], ['寄宿', '寄宿'], ['?', '?（待定）'], ['', '未填']].map(function (o) {
+            return '<option value="' + o[0] + '"' + (st === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('');
+        return '<div class="rrow" data-row="students">' +
+            '<span class="rno"></span>' +
+            '<input type="text" data-f="key" value="' + esc(pair[0]) + '" placeholder="姓名">' +
+            '<select data-f="val">' + opts + '</select>' + delBtn() + '</div>';
+    }
+
+    function contactRow(r) {
+        r = r || {};
+        return '<div class="arow" data-row="contact">' +
+            '<div class="arow-top">' +
+            '<label class="afield sm"><span>卡片标题</span><input type="text" data-f="title" value="' + esc(r.title || '') + '"></label>' +
+            '<label class="afield xs"><span>图标字</span><input type="text" data-f="图标" value="' + esc(r['图标'] || '') + '" placeholder="微"></label>' +
+            delBtn() + '</div>' +
+            '<div class="agrid-3">' +
+            '<label class="afield sm"><span>副标题</span><input type="text" data-f="副标题" value="' + esc(r['副标题'] || '') + '"></label>' +
+            '<label class="afield sm"><span>手机号（填了整卡可复制）</span><input type="text" data-f="手机号" value="' + esc(r['手机号'] || '') + '"></label>' +
+            '<label class="afield sm"><span>链接（填了整卡跳转）</span><input type="text" data-f="链接" value="' + esc(r['链接'] || '') + '"></label>' +
+            '</div>' +
+            '<label class="afield"><span>说明</span><textarea rows="2" data-f="说明">' + esc(r['说明'] || '') + '</textarea></label>' +
+            '</div>';
+    }
+
+    function newRowHTML(type) {
+        if (type === 'notice') return noticeRow();
+        if (type === 'schedule') return scheduleRow();
+        if (type === 'members') return pairRow('members', '职务', '人员');
+        if (type === 'rep') return pairRow('rep', '科目', '人员');
+        if (type === 'duty') return pairRow('duty', '星期', '人员');
+        if (type === 'students') return studentRow();
+        if (type === 'contact') return contactRow();
+        return '';
+    }
+
+    function buildAdminForm() {
+        var html = '';
+
+        var infoKeys = ['班名', '班主任', '人数', '班长', '页脚', '群提示'];
+        Object.keys(doc.info).forEach(function (k) { if (infoKeys.indexOf(k) < 0) infoKeys.push(k); });
+        html += adminSection('基本信息', '班名、概览、页脚、群提示', '<div class="agrid">' +
+            infoKeys.map(function (k) {
+                var wide = (k === '页脚' || k === '群提示') ? ' wide' : '';
+                var v = doc.info[k] || '';
+                var ctrl = k === '群提示'
+                    ? '<textarea rows="2" data-info="' + esc(k) + '">' + esc(v) + '</textarea>'
+                    : '<input type="text" data-info="' + esc(k) + '" value="' + esc(v) + '">';
+                return '<label class="afield' + wide + '"><span>' + esc(k) + '</span>' + ctrl + '</label>';
+            }).join('') + '</div>');
+
+        html += adminSection('班级公告', '「重要」类型会高亮；右上角更新时间按最新日期自动算',
+            '<datalist id="notice-types"><option value="重要"><option value="班务"><option value="图书"><option value="电脑"><option value="其他"></datalist>' +
+            '<div class="alist" data-list="notice">' + doc.notice.map(noticeRow).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="notice">＋ 添加公告</button>');
+
+        html += adminSection('课程表', '节次 / 时间 / 时段 / 每天或逐天',
+            '<div class="alist" data-list="schedule">' + doc.schedule.map(scheduleRow).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="schedule">＋ 添加一节</button>');
+
+        html += adminSection('班委', '一个职务一行；写姓名或花名册座号都行；多人用顿号隔开',
+            '<div class="alist" data-list="members">' + doc.members.map(function (p) { return pairRow('members', '职务', '人员', p); }).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="members">＋ 添加职务</button>');
+
+        html += adminSection('课代表', '科目名完全自定义（如 语文、道法）',
+            '<div class="alist" data-list="rep">' + doc.rep.map(function (p) { return pairRow('rep', '科目', '人员', p); }).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="rep">＋ 添加科目</button>');
+
+        html += adminSection('值日班长', '一天一行，周几自己写，写几天显示几天',
+            '<div class="alist" data-list="duty">' + doc.duty.map(function (p) { return pairRow('duty', '星期', '人员', p); }).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="duty">＋ 添加一天</button>');
+
+        html += adminSection('花名册', '共 ' + doc.students.length + ' 人 · 座号按顺序自动编号',
+            '<div class="alist roster-edit" data-list="students">' + doc.students.map(studentRow).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="students">＋ 添加学生</button>');
+
+        html += adminSection('联系方式', '填了手机号 → 整卡点击复制；填了 https 链接 → 整卡跳转',
+            '<div class="alist" data-list="contact">' + doc.contact.map(contactRow).join('') + '</div>' +
+            '<button type="button" class="admin-add" data-add="contact">＋ 添加卡片</button>');
+
+        adminArea.innerHTML = html;
+    }
+
+    function setAdminStatus(text, isError) {
+        if (!adminStatus) return;
+        adminStatus.textContent = text || '';
+        adminStatus.classList.toggle('is-error', !!isError);
+    }
+
+    function enterAdmin() {
+        if (!doc) { alert('数据还没加载好，请稍后再试。'); return; }
+        adminOn = true;
+        buildAdminForm();
+        adminArea.hidden = false;
+        adminBar.hidden = false;
+        document.body.classList.add('admin-mode');
+        setAdminStatus('', false);
+        window.scrollTo(0, 0);
+    }
+
+    function exitAdmin() {
+        adminOn = false;
+        document.body.classList.remove('admin-mode');
+        adminArea.hidden = true;
+        adminArea.innerHTML = '';
+        adminBar.hidden = true;
+        setAdminStatus('', false);
+        window.scrollTo(0, 0);
+    }
+
+    // 管理员操作：增删行、每天开关
+    if (adminArea) {
+        adminArea.addEventListener('click', function (e) {
+            var del = e.target.closest('[data-del]');
+            if (del) {
+                var row = del.closest('[data-row]');
+                if (row) row.remove();
+                return;
+            }
+            var add = e.target.closest('[data-add]');
+            if (!add) return;
+            var type = add.getAttribute('data-add');
+            var list = adminArea.querySelector('[data-list="' + type + '"]');
+            if (!list) return;
+            list.insertAdjacentHTML('beforeend', newRowHTML(type));
+            var last = list.lastElementChild;
+            if (last) {
+                var firstInput = last.querySelector('input[type="text"], textarea');
+                if (firstInput) firstInput.focus();
+                last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+        adminArea.addEventListener('change', function (e) {
+            if (!e.target.matches || !e.target.matches('input[data-f="daily"]')) return;
+            var row = e.target.closest('[data-row]');
+            if (!row) return;
+            var checked = e.target.checked;
+            var dailyWrap = row.querySelector('[data-daily]');
+            var fiveWrap = row.querySelector('.adays.is-five');
+            row.querySelector('[data-daily]').hidden = !checked;
+            row.querySelector('.adays.is-five').hidden = checked;
+            var dailyInput = row.querySelector('[data-f="每天"]');
+            var fiveInputs = Array.prototype.slice.call(row.querySelectorAll('.adays.is-five input'));
+            if (checked) {
+                if (!dailyInput.value.trim()) {
+                    var first = fiveInputs.filter(function (i) { return i.value.trim(); })[0];
+                    if (first) dailyInput.value = first.value;
+                }
+            } else if (fiveInputs.every(function (i) { return !i.value.trim(); })) {
+                fiveInputs.forEach(function (i) { i.value = dailyInput.value; });
+            }
+        });
+    }
+
+    // 收集表单 → 校验 → 生成 data.txt 文本
+    function collectAdmin() {
+        var errors = [];
+        var data = { info: {}, notice: [], schedule: [], members: [], rep: [], duty: [], students: [], contact: [] };
+
+        adminArea.querySelectorAll('[data-info]').forEach(function (el) {
+            data.info[el.getAttribute('data-info')] = aText(el);
+        });
+        if (!data.info['班名']) errors.push('基本信息：班名不能为空');
+
+        adminArea.querySelectorAll('[data-list="notice"] [data-row]').forEach(function (row, i) {
+            var rec = { 日期: aField(row, '日期'), 类型: aField(row, '类型') || '其他', 标题: aField(row, '标题'), 内容: aField(row, '内容') };
+            if (!rec.日期 && !rec.标题 && !rec.内容) return;
+            if (!rec.日期) errors.push('班级公告第 ' + (i + 1) + ' 条缺少日期');
+            if (!rec.标题) errors.push('班级公告第 ' + (i + 1) + ' 条缺少标题');
+            data.notice.push(rec);
+        });
+
+        adminArea.querySelectorAll('[data-list="schedule"] [data-row]').forEach(function (row, i) {
+            var title = aField(row, '节次');
+            var time = aField(row, '时间');
+            var daily = row.querySelector('[data-f="daily"]').checked;
+            var dv = daily ? aField(row, '每天') : '';
+            var days = daily ? [dv, dv, dv, dv, dv] : WEEKDAYS.map(function (d) { return aField(row, d); });
+            if (!title && !time && !days.join('')) return;
+            var label = title || ('第 ' + (i + 1) + ' 行');
+            if (!title) errors.push('课程表第 ' + (i + 1) + ' 行缺少节次');
+            if (!time) errors.push('课程表「' + label + '」缺少时间');
+            if (daily && !dv) errors.push('课程表「' + label + '」勾选了每天但没填课程');
+            data.schedule.push({ title: title, time: time, seg: aField(row, '时段') === 'pm' ? 'pm' : 'am', daily: daily, days: days });
+        });
+
+        function collectPairs(tag, name) {
+            var list = [];
+            adminArea.querySelectorAll('[data-list="' + tag + '"] [data-row]').forEach(function (row, i) {
+                var k = aField(row, 'key');
+                var v = aField(row, 'val');
+                if (!k && !v) return;
+                if (!k) errors.push(name + '第 ' + (i + 1) + ' 行缺少分类');
+                else if (!v) errors.push(name + '「' + k + '」缺少人员');
+                else list.push([k, v]);
+            });
+            return list;
+        }
+        data.members = collectPairs('members', '班委');
+        data.rep = collectPairs('rep', '课代表');
+        data.duty = collectPairs('duty', '值日班长');
+
+        var seen = {};
+        adminArea.querySelectorAll('[data-list="students"] [data-row]').forEach(function (row, i) {
+            var name = aField(row, 'key');
+            var st = aField(row, 'val');
+            if (!name) { errors.push('花名册第 ' + (i + 1) + ' 行姓名为空'); return; }
+            if (seen[name]) errors.push('花名册姓名重复：' + name);
+            seen[name] = true;
+            data.students.push([name, st]);
+        });
+        if (!data.students.length) errors.push('花名册不能为空');
+
+        adminArea.querySelectorAll('[data-list="contact"] [data-row]').forEach(function (row, i) {
+            var rec = {
+                title: aField(row, 'title'), 图标: aField(row, '图标'), 副标题: aField(row, '副标题'),
+                手机号: aField(row, '手机号'), 链接: aField(row, '链接'), 说明: aField(row, '说明')
+            };
+            if (!rec.title && !rec.副标题 && !rec.手机号 && !rec.链接 && !rec.说明) return;
+            if (!rec.title) errors.push('联系方式第 ' + (i + 1) + ' 张卡缺少卡片标题');
+            data.contact.push(rec);
+        });
+
+        return { errors: errors, data: data };
+    }
+
+    function serializeData(data) {
+        var L = [];
+        L.push('# ============================================================');
+        L.push('# 2026届7班 · 数据文件（管理后台保存生成）');
+        L.push('# ------------------------------------------------------------');
+        L.push('# 可继续手动编辑：## 名称 (@标识) 开区块，### 标题 开记录，键: 值 写字段');
+        L.push('# 花名册按顺序自动编座号；班委/课代表/值日写数字会当座号');
+        L.push('# 课程表五天相同写「每天:」即可；下午时段请写 pm（冬令时会自动提前 20 分钟）');
+        L.push('# ============================================================');
+        L.push('');
+
+        L.push('## 基本信息 (@info)');
+        Object.keys(data.info).forEach(function (k) { L.push(k + ': ' + data.info[k]); });
+        L.push('');
+        L.push('');
+
+        L.push('## 班级公告 (@notice)');
+        data.notice.forEach(function (r) {
+            L.push('### ' + r.日期 + ' ' + r.类型);
+            L.push('标题: ' + r.标题);
+            if (r.内容) L.push('内容: ' + r.内容);
+            L.push('');
+        });
+        L.push('');
+
+        L.push('## 课程表 (@schedule)');
+        data.schedule.forEach(function (r) {
+            L.push('### ' + r.title);
+            L.push('时间: ' + r.time);
+            if (r.daily) L.push('每天: ' + r.days[0]);
+            else WEEKDAYS.forEach(function (d, i) { L.push(d + ': ' + r.days[i]); });
+            L.push('时段: ' + r.seg);
+            L.push('');
+        });
+        L.push('');
+
+        L.push('## 班委 (@members)');
+        data.members.forEach(function (p) { L.push(p[0] + ': ' + p[1]); });
+        L.push('');
+        L.push('');
+
+        L.push('## 课代表 (@rep)');
+        data.rep.forEach(function (p) { L.push(p[0] + ': ' + p[1]); });
+        L.push('');
+        L.push('');
+
+        L.push('## 值日班长 (@duty)');
+        data.duty.forEach(function (p) { L.push(p[0] + ': ' + p[1]); });
+        L.push('');
+        L.push('');
+
+        L.push('## 花名册 (@students)');
+        data.students.forEach(function (p) { L.push(p[0] + ': ' + p[1]); });
+        L.push('');
+        L.push('');
+
+        L.push('## 联系方式 (@contact)');
+        data.contact.forEach(function (r) {
+            L.push('### ' + r.title);
+            ['图标', '副标题', '手机号', '链接', '说明'].forEach(function (k) {
+                if (r[k]) L.push(k + ': ' + r[k]);
+            });
+            L.push('');
+        });
+
+        return L.join('\n').replace(/\n+$/, '\n');
+    }
+
+    function saveAdmin() {
+        if (!adminOn) return;
+        var res = collectAdmin();
+        if (res.errors.length) {
+            setAdminStatus(res.errors[0] + (res.errors.length > 1 ? '（共 ' + res.errors.length + ' 处问题）' : ''), true);
+            return;
+        }
+        var text = serializeData(res.data);
+        setAdminStatus('正在保存…', false);
+        fetch('/api/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify({ content: text })
+        }).then(function (res2) {
+            return res2.json().catch(function () { throw new Error('服务返回异常 HTTP ' + res2.status); });
+        }).then(function (json) {
+            if (!json || !json.ok) throw new Error((json && json.error) || '保存失败');
+            doc = prepareDoc(parseDoc(text));
+            renderAll();
+            setAdminStatus('已保存（' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '）', false);
+        }).catch(function (err) {
+            setAdminStatus('保存失败：' + err.message + '。请用 启动网站.bat 启动服务（需要 server.py）。', true);
+        });
+    }
+
+    // 登录弹窗
+    function openLogin() {
+        if (!adminModal) return;
+        adminModal.hidden = false;
+        if (adminError) adminError.hidden = true;
+        if (adminPwd) adminPwd.value = '';
+        setTimeout(function () { if (adminPwd) adminPwd.focus(); }, 30);
+    }
+    function closeLogin() {
+        if (adminModal) adminModal.hidden = true;
+    }
+    if (adminEntry) adminEntry.addEventListener('click', openLogin);
+    var adminCancel = document.getElementById('admin-cancel');
+    if (adminCancel) adminCancel.addEventListener('click', closeLogin);
+    var adminForm = document.getElementById('admin-login-form');
+    if (adminForm) adminForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (adminPwd && adminPwd.value === ADMIN_PASSWORD) {
+            closeLogin();
+            enterAdmin();
+        } else if (adminError) {
+            adminError.textContent = '密码不正确，请重试';
+            adminError.hidden = false;
+            if (adminPwd) { adminPwd.focus(); adminPwd.select(); }
+        }
+    });
+    if (adminModal) adminModal.addEventListener('click', function (e) {
+        if (e.target === adminModal) closeLogin();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && adminModal && !adminModal.hidden) closeLogin();
+    });
+
+    // 底部管理栏
+    var adminSave = document.getElementById('admin-save');
+    if (adminSave) adminSave.addEventListener('click', saveAdmin);
+    var adminExit = document.getElementById('admin-exit');
+    if (adminExit) adminExit.addEventListener('click', exitAdmin);
 })();
