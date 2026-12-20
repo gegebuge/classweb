@@ -574,6 +574,7 @@
 
     var ADMIN_PASSWORD = '164489018password!!!';
     var adminOn = false;
+    var adminPass = '';
     var adminArea = document.getElementById('admin-area');
     var adminBar = document.getElementById('admin-bar');
     var adminStatus = document.getElementById('admin-status');
@@ -950,20 +951,29 @@
         }
         var text = serializeData(res.data);
         setAdminStatus('正在保存…', false);
+        var online = !/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+        if (online) setAdminStatus('正在提交到 GitHub…', false);
         fetch('/api/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             cache: 'no-store',
-            body: JSON.stringify({ content: text })
+            body: JSON.stringify({ content: text, password: adminPass })
         }).then(function (res2) {
-            return res2.json().catch(function () { throw new Error('服务返回异常 HTTP ' + res2.status); });
+            return res2.json().catch(function () {
+                if (res2.status === 405) throw new Error('当前服务没有 /api/save 接口（纯静态托管不会执行 server.py）');
+                throw new Error('服务返回异常 HTTP ' + res2.status);
+            });
         }).then(function (json) {
             if (!json || !json.ok) throw new Error((json && json.error) || '保存失败');
             doc = prepareDoc(parseDoc(text));
             renderAll();
-            setAdminStatus('已保存（' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '）', false);
+            if (online) {
+                setAdminStatus('已提交到 GitHub，约 1 分钟内自动上线（本页已更新）', false);
+            } else {
+                setAdminStatus('已保存（' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '）', false);
+            }
         }).catch(function (err) {
-            setAdminStatus('保存失败：' + err.message + '。请用 启动网站.bat 启动服务（需要 server.py）。', true);
+            setAdminStatus('保存失败：' + err.message, true);
         });
     }
 
@@ -985,6 +995,7 @@
     if (adminForm) adminForm.addEventListener('submit', function (e) {
         e.preventDefault();
         if (adminPwd && adminPwd.value === ADMIN_PASSWORD) {
+            adminPass = adminPwd.value;
             closeLogin();
             enterAdmin();
         } else if (adminError) {
