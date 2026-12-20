@@ -550,11 +550,12 @@ a.contact-card:hover { transform: translateY(-2px); background: var(--bg-card-ho
 }
 
 @media (max-width: 560px) {
-    html { scroll-padding-top: 92px; }
-    .header-inner { flex-wrap: wrap; height: auto; padding: 7px 14px 6px; row-gap: 3px; }
+    html { scroll-padding-top: 76px; }
+    .header-inner { flex-wrap: wrap; height: auto; padding: 7px 14px 6px; row-gap: 2px; column-gap: 8px; }
     .site-header.scrolled .header-inner { height: auto; padding: 6px 14px 5px; }
-    .nav { width: 100%; justify-content: space-between; }
-    .nav a { padding: 3px 4px; }
+    /* 放得下就和班名同一行靠右；放不下自动折到第二行居中，不再拉满整行的两端 */
+    .nav { flex: 1 1 auto; justify-content: center; gap: 2px; }
+    .nav a { padding: 4px 6px; }
 }
 
 @media (max-width: 480px) {
