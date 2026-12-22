@@ -7,10 +7,11 @@
  *   GITHUB_TOKEN   必填。GitHub Fine-grained PAT，仅授权该仓库，权限 Contents: Read and write
  *   GITHUB_REPO    必填。仓库全名，如 "yourname/class-site"
  *   GITHUB_BRANCH  可选。默认 main
- *   ADMIN_PASSWORD 可选。不填则使用默认密码
+ *   ADMIN_PASSWORD 可选。仅当 data.txt 的 @info 没写「密码」时作为兜底
+ * 管理员密码优先取仓库里 data.txt 的 @info「密码」（可在管理后台修改）
  */
 
-const DEFAULT_PASSWORD = '164489018password!!!';
+const DEFAULT_PASSWORD = 'admin';
 const REQUIRED_TAGS = ['@info', '@notice', '@schedule', '@members', '@rep', '@duty', '@students', '@contact'];
 const MAX_BODY = 1024 * 1024;
 const DATA_PATH = 'data.txt';
@@ -30,6 +31,31 @@ function toBase64(str) {
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
+}
+
+function decodeBase64Utf8(b64) {
+    const bin = atob(String(b64 || '').replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+}
+
+// 从 data.txt 的 @info 区块取出「密码」字段；没写返回空串
+function extractPassword(text) {
+    const lines = String(text).split(/\r?\n/);
+    let inInfo = false;
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line.startsWith('###')) continue;
+        if (line.startsWith('##')) {
+            inInfo = /\(@info\)/.test(line);
+            continue;
+        }
+        if (!inInfo || !line || line.startsWith('#')) continue;
+        const m = /^密码\s*[:：]\s*(.*)$/.exec(line);
+        if (m) return m[1].trim();
+    }
+    return '';
 }
 
 async function github(url, token, init) {
@@ -63,11 +89,6 @@ export async function onRequest(context) {
         return json({ ok: false, error: '请求格式不正确' }, 400);
     }
 
-    const expected = env.ADMIN_PASSWORD || DEFAULT_PASSWORD;
-    if (payload.password !== expected) {
-        return json({ ok: false, error: '管理员密码不正确' }, 403);
-    }
-
     const content = payload.content;
     if (typeof content !== 'string' || !content.trim()) {
         return json({ ok: false, error: '内容为空' }, 400);
@@ -84,17 +105,29 @@ export async function onRequest(context) {
     const text = content.endsWith('\n') ? content : content + '\n';
 
     // 最多尝试两次：并发编辑时远程 sha 会变，拿到 409 后重新取 sha 再提交
+    // 第一次取文件时顺带读取仓库里 data.txt 的当前密码，保证后台改密后仍可保存
     for (let attempt = 0; attempt < 2; attempt++) {
         let sha;
+        let remoteText = null;
         const head = await github(apiBase + '?ref=' + encodeURIComponent(branch), token, { method: 'GET' });
         if (head.status === 200) {
             const meta = await head.json();
             sha = meta.sha;
+            if (attempt === 0 && typeof meta.content === 'string') {
+                try { remoteText = decodeBase64Utf8(meta.content); } catch (e) { remoteText = null; }
+            }
         } else if (head.status === 404) {
             sha = undefined; // 文件不存在则新建
         } else {
             const detail = await head.text().catch(function () { return ''; });
             return json({ ok: false, error: '读取仓库文件失败（GitHub HTTP ' + head.status + '）' + (head.status === 401 ? '，GITHUB_TOKEN 无效或已过期' : head.status === 403 ? '，Token 没有 Contents 写入权限' : '') + (detail ? '：' + detail.slice(0, 120) : '') }, 502);
+        }
+
+        if (attempt === 0) {
+            const expected = (remoteText !== null ? extractPassword(remoteText) : '') || env.ADMIN_PASSWORD || DEFAULT_PASSWORD;
+            if (payload.password !== expected) {
+                return json({ ok: false, error: '管理员密码不正确' }, 403);
+            }
         }
 
         const putRes = await github(apiBase, token, {

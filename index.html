@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2f6bd8">
     <title>2026届7班 · 班级网站</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=20261220f">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261222b">
 </head>
 <body>
     <!-- 页面不存放任何预设内容，全部由 data.txt 读取；读取失败会显示提示。 -->
@@ -12,8 +13,8 @@
         <div class="wrap header-inner">
             <a class="brand" href="#top">
                 <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-                    <rect x="3" y="5" width="26" height="22" rx="5" fill="#fb7299"/>
-                    <path d="M9 11h14M9 16h14M9 21h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                    <rect x="2" y="2" width="28" height="28" rx="8" fill="#2f6bd8"/>
+                    <path d="M10 10h12v2.6l-6.4 9.9h-3.2l6.3-9.4H10z" fill="#ffffff"/>
                 </svg>
                 <span class="brand-text">
                     <span class="brand-name" id="brand-name"></span>
@@ -33,8 +34,8 @@
             <ul class="notice-list" id="notice-list"></ul>
         </section>
 
-        <section id="schedule" class="panel panel-collapsible reveal">
-            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="schedule-body">
+        <section id="schedule" class="panel panel-collapsible reveal is-open">
+            <div class="panel-head is-toggle" role="button" tabindex="0" aria-expanded="true" aria-controls="schedule-body">
                 <h2>课程表<span class="term-label" id="term-label"></span></h2>
                 <div class="head-right">
                     <div class="term-switch" id="term-switch" role="group" aria-label="时令切换">
@@ -138,8 +139,8 @@
     </main>
 
     <footer class="site-footer">
-        <div class="wrap">
-            <div id="footer-text"></div>
+        <div class="wrap footer-inner">
+            <div class="footer-text" id="footer-text"></div>
             <button type="button" class="admin-entry" id="admin-entry">管理员入口</button>
         </div>
     </footer>
@@ -170,6 +171,6 @@
     </div>
 
     <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>
-    <script src="assets/js/main.js?v=20261220f"></script>
+    <script src="assets/js/main.js?v=20261222c"></script>
 </body>
 </html>

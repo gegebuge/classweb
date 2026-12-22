@@ -19,7 +19,7 @@
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.08 });
+        }, { threshold: 0.01 });
         reveals.forEach(function (el) { observer.observe(el); });
     } else {
         reveals.forEach(function (el) { el.classList.add('visible'); });
@@ -375,7 +375,7 @@
         });
     }
 
-    /* ---------- 可折叠栏目：默认收起，点标题展开（同时只开一个） ---------- */
+    /* ---------- 可折叠栏目：课程表默认展开，其余默认收起；点标题展开（同时只开一个） ---------- */
 
     var collapsibles = Array.prototype.slice.call(document.querySelectorAll('.panel-collapsible'));
 
@@ -385,6 +385,13 @@
         panel.classList.toggle('is-open', open);
         head.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
+
+    // 初始化：保留 HTML 标记的 is-open（#schedule），其余默认收起，不覆盖默认展开状态
+    var DEFAULT_OPEN_IDS = ['schedule'];
+    collapsibles.forEach(function (panel) {
+        var open = panel.classList.contains('is-open') || DEFAULT_OPEN_IDS.indexOf(panel.id) !== -1;
+        setPanel(panel, open);
+    });
 
     function togglePanel(panel) {
         var open = !panel.classList.contains('is-open');
@@ -408,11 +415,14 @@
         });
     });
 
-    // 带锚点直接打开时，对应栏目也展开
+    // 带锚点直接打开时，对应栏目展开（同时收起其他栏目，保持只开一个）
     function openFromHash() {
         if (!location.hash) return;
-        var target = document.querySelector(location.hash);
-        if (target && target.classList.contains('panel-collapsible')) setPanel(target, true);
+        var target;
+        try { target = document.querySelector(location.hash); } catch (err) { return; }
+        if (!target || !target.classList.contains('panel-collapsible')) return;
+        collapsibles.forEach(function (p) { if (p !== target) setPanel(p, false); });
+        setPanel(target, true);
     }
     openFromHash();
     window.addEventListener('hashchange', openFromHash);
@@ -551,9 +561,12 @@
 
     /* ---------- 管理员模式：密码确认后可可视化修改全部 data.txt 内容 ---------- */
 
-    var ADMIN_PASSWORD = '164489018password!!!';
     var adminOn = false;
     var adminPass = '';
+    function currentAdminPassword() {
+        var p = (doc && doc.info && doc.info['密码']) ? String(doc.info['密码']).trim() : '';
+        return p || 'admin';
+    }
     var adminArea = document.getElementById('admin-area');
     var adminBar = document.getElementById('admin-bar');
     var adminStatus = document.getElementById('admin-status');
@@ -666,15 +679,15 @@
     function buildAdminForm() {
         var html = '';
 
-        var infoKeys = ['班名', '班主任', '人数', '班长', '页脚', '群提示'];
+        var infoKeys = ['班名', '班主任', '人数', '班长', '页脚', '群提示', '密码'];
         Object.keys(doc.info).forEach(function (k) { if (infoKeys.indexOf(k) < 0) infoKeys.push(k); });
-        html += adminSection('基本信息', '班名、概览、页脚、群提示', '<div class="agrid">' +
+        html += adminSection('基本信息', '班名、概览、页脚、群提示；「密码」是管理员登录密码，明文保存在 data.txt', '<div class="agrid">' +
             infoKeys.map(function (k) {
                 var wide = (k === '页脚' || k === '群提示') ? ' wide' : '';
                 var v = doc.info[k] || '';
                 var ctrl = k === '群提示'
                     ? '<textarea rows="2" data-info="' + esc(k) + '">' + esc(v) + '</textarea>'
-                    : '<input type="text" data-info="' + esc(k) + '" value="' + esc(v) + '">';
+                    : '<input type="text" data-info="' + esc(k) + '" value="' + esc(v) + '"' + (k === '密码' ? ' autocomplete="off" spellcheck="false"' : '') + '>';
                 return '<label class="afield' + wide + '"><span>' + esc(k) + '</span>' + ctrl + '</label>';
             }).join('') + '</div>');
 
@@ -790,6 +803,7 @@
             data.info[el.getAttribute('data-info')] = aText(el);
         });
         if (!data.info['班名']) errors.push('基本信息：班名不能为空');
+        if (!data.info['密码']) errors.push('基本信息：管理员密码不能为空');
 
         adminArea.querySelectorAll('[data-list="notice"] [data-row]').forEach(function (row, i) {
             var rec = { 日期: aField(row, '日期'), 类型: aField(row, '类型') || '其他', 标题: aField(row, '标题'), 内容: aField(row, '内容') };
@@ -946,6 +960,7 @@
             if (!json || !json.ok) throw new Error((json && json.error) || '保存失败');
             doc = prepareDoc(parseDoc(text));
             renderAll();
+            if (res.data.info['密码']) adminPass = res.data.info['密码'];
             if (online) {
                 setAdminStatus('已提交到 GitHub，约 1 分钟内自动上线（本页已更新）', false);
             } else {
@@ -973,7 +988,7 @@
     var adminForm = document.getElementById('admin-login-form');
     if (adminForm) adminForm.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (adminPwd && adminPwd.value === ADMIN_PASSWORD) {
+        if (adminPwd && adminPwd.value === currentAdminPassword()) {
             adminPass = adminPwd.value;
             closeLogin();
             enterAdmin();
