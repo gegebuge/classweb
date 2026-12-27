@@ -145,13 +145,24 @@
     function renderInfo(d) {
         if (d['班名']) document.title = d['班名'] + ' · 班级网站';
         set('brand-name', d['班名']);
+        set('hero-title', d['班名']);
         set('footer-text', d['页脚']);
         set('contact-hint', d['群提示']);
 
-        var keys = ['班主任', '人数', '班长'];
+        // 门面上的学校名直接从页脚「班级 · 学校」里取最后一段，不额外加字段
+        var footer = String(d['页脚'] || '');
+        var parts = footer.split('·');
+        var school = parts.length > 1 ? parts[parts.length - 1].trim() : '';
+        var heroSchool = document.getElementById('hero-school');
+        if (heroSchool) {
+            heroSchool.textContent = school;
+            heroSchool.hidden = !school;
+        }
+
+        var keys = ['班主任', '班长', '人数'];
         document.getElementById('overview').innerHTML = keys.map(function (k) {
             return '<div class="overview-item"><span class="k">' + esc(k) + '</span><span class="v">' + esc(d[k] || '—') + '</span></div>';
-        }).join('') + '<div class="overview-item"><span class="k">本日</span><span class="v" id="today-text">' + DAY_NAMES[today] + '</span></div>';
+        }).join('') + '<div class="overview-item is-today"><span class="k">今天</span><span class="v" id="today-text">' + DAY_NAMES[today] + '</span></div>';
     }
 
     function renderNotice(list) {
@@ -213,6 +224,7 @@
             return '<button type="button" role="tab" data-day-btn="' + n + '"' +
                 (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + d + '</button>';
         }).join('');
+        set('day-caption', WEEKDAYS[activeDay - 1] + (activeDay === today ? ' · 今天' : ''));
         list.innerHTML = doc.schedule.map(function (r) {
             var text = r.days[activeDay - 1] || '';
             var m = /^(.+?)[(（](.+)[)）]$/.exec(text);
@@ -288,16 +300,22 @@
         set('duty-note', list.length + '天 · 每天' + perDay + '人');
     }
 
+    // 花名册按座号顺序展示；点每个人复制「24号黄振翔（寄宿）」这样的文本
     function renderRoster(list) {
         var walk = 0, board = 0;
         document.getElementById('roster-grid').innerHTML = list.map(function (s) {
             var status = s['状态'] || '';
-            var cls = status === '走读' ? 'walk' : (status === '寄宿' ? 'board' : 'unknown');
             if (status === '走读') walk++;
             if (status === '寄宿') board++;
-            return '<div class="student-item"><span class="student-no">' + esc(s['座号']) + '</span>' +
+            var no = String(s['座号']);
+            var label = status === '?' ? '待定' : status;
+            var copy = no + '号' + s['姓名'] + (label ? '（' + label + '）' : '');
+            var stCls = status === '走读' ? ' is-walk' : (status === '寄宿' ? ' is-board' : ' is-pending');
+            return '<button type="button" class="student-item" data-copy="' + esc(copy) + '" data-copy-toast="已复制 ' + esc(copy) + '" title="点击复制：' + esc(copy) + '">' +
+                '<span class="student-no">' + esc(no) + '</span>' +
                 '<span class="student-name">' + esc(s['姓名']) + '</span>' +
-                (status ? '<span class="student-status ' + cls + '">' + esc(status) + '</span>' : '') + '</div>';
+                (label ? '<span class="student-status' + stCls + '">' + esc(label) + '</span>' : '') +
+                '</button>';
         }).join('');
         set('roster-note', list.length + '人 · 走读' + walk + ' / 寄宿' + board);
     }
@@ -310,7 +328,7 @@
             var extra = '';
             if (phone) extra += '<span class="c-copy">' + esc(phone) + '</span>';
             if (note) extra += '<span class="c-note">' + esc(note) + '</span>';
-            var cls = 'contact-card' + (note ? ' wide' : '');
+            var cls = 'contact-card';
             var inner = icon + '<span class="c-text"><strong>' + esc(r.title) + '</strong><small>' + esc(r['副标题']) + '</small>' + extra + '</span>';
             if (phone) {
                 return '<button type="button" class="' + cls + ' copy-card" data-copy="' + esc(phone) + '">' + inner + '</button>';
@@ -431,15 +449,16 @@
 
     var toastTimer = null;
     document.addEventListener('click', function (e) {
-        var el = e.target.closest('.copy-card');
+        var el = e.target.closest('[data-copy]');
         if (!el) return;
         var text = el.getAttribute('data-copy');
         if (!text) return;
+        var toastMsg = el.getAttribute('data-copy-toast') || '已复制群主手机号';
         e.preventDefault();
         function done() {
             var toast = document.getElementById('copy-toast');
             if (toast) {
-                toast.textContent = '已复制群主手机号';
+                toast.textContent = toastMsg;
                 toast.classList.add('show');
                 clearTimeout(toastTimer);
                 toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1800);
@@ -473,6 +492,9 @@
     }
 
     function failAll() {
+        var hs = document.getElementById('hero-school');
+        if (hs) hs.hidden = true;
+        set('hero-title', '');
         showError('overview', DATA_FILE);
         set('footer-text', '数据读取失败');
         showError('notice-list', DATA_FILE);
