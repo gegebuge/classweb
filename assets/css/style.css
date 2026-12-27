@@ -1,6 +1,7 @@
 /* ============================================================
-   2026届7班 班级网站 · 清爽校园蓝主题
-   仅样式改版：类名、DOM 结构、交互逻辑与 data.txt 解析全部不变
+   2026届7班 班级网站 · 清爽校园蓝主题（门面改版）
+   仅样式/呈现改版：类名、DOM 标识、data.txt 解析与保存逻辑不变
+   色板沿用之前锁定的蓝色层级：主蓝 / 今天高亮浅蓝 / 选中蓝 / 重要标签更浅蓝
    ============================================================ */
 
 :root {
@@ -11,6 +12,10 @@
     --primary-soft-2: #dbe7ff;    /* 选中控件底（如冬令时） */
     --tag-soft: #eef5ff;          /* 公告重要标签底 */
     --tag-border: #b9d2ff;
+
+    /* 门面底色（同色系浅蓝，不引入新色相） */
+    --hero-bg: #e4efff;
+    --hero-border: #c8dbfa;
 
     /* 状态色 */
     --danger: #d64545;
@@ -29,7 +34,7 @@
 
     --shadow-sm: 0 1px 2px rgba(20, 45, 90, .05), 0 4px 14px rgba(20, 45, 90, .05);
     --shadow-md: 0 8px 24px rgba(20, 45, 90, .10);
-    --radius: 14px;
+    --radius: 16px;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -40,8 +45,8 @@ body {
     background: var(--bg);
     color: var(--text);
     font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 15px;
+    line-height: 1.62;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -61,7 +66,7 @@ a:focus-visible,
     padding: 0 20px;
 }
 
-/* ---------- 顶栏：白底深色字，弱化后台感 ---------- */
+/* ---------- 顶栏：白底深色字 ---------- */
 .site-header {
     position: sticky;
     top: 0;
@@ -90,35 +95,54 @@ a:focus-visible,
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
 .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .6px; color: var(--text); }
 
-/* ---------- 班级概览 ---------- */
-.overview {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    margin-top: 18px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
-}
-
-.overview-item {
+/* ---------- 门面（站点标题区 + 概览） ---------- */
+.hero {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-    padding: 14px 18px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 20px;
+    padding: 24px 28px 22px;
+    background: var(--hero-bg);
+    border: 1px solid var(--hero-border);
+    border-radius: var(--radius);
 }
-.overview-item + .overview-item { border-left: 1px solid var(--border); }
-.overview-item .k { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
-.overview-item .v { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.overview-item:last-child .v { color: var(--primary-dark); }
+.hero-text { min-width: 0; }
+.hero-school {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    color: var(--primary-dark);
+    line-height: 1.4;
+}
+.hero-school:empty, .hero-school[hidden] { display: none; }
+.hero-title {
+    margin-top: 5px;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    line-height: 1.25;
+    color: #14243d;
+}
+.hero-title:empty { display: none; }
+.hero-mark { width: 84px; height: 84px; flex: none; }
+
+.overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin-top: 14px;
+}
+.overview-item { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.overview-item .k { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.overview-item .v { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.overview-item.is-today .v { color: var(--primary-dark); }
 
 /* ---------- 通用卡片面板 ---------- */
 .panel {
     position: relative;
     margin-top: 14px;
-    padding: 16px 20px 18px;
+    padding: 18px 22px 20px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -130,7 +154,7 @@ a:focus-visible,
     align-items: center;
     justify-content: space-between;
     padding-bottom: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     border-bottom: 1px solid var(--border);
     transition: padding-bottom .3s cubic-bezier(.4, 0, .2, 1), margin-bottom .3s cubic-bezier(.4, 0, .2, 1), border-color .3s ease;
 }
@@ -138,7 +162,7 @@ a:focus-visible,
     display: flex;
     align-items: center;
     gap: 9px;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text);
     transition: color .2s ease;
@@ -146,11 +170,11 @@ a:focus-visible,
 .panel-head h2::before {
     content: "";
     width: 4px;
-    height: 16px;
+    height: 17px;
     background: var(--primary);
     border-radius: 2px;
 }
-.panel-note { font-size: 12px; color: var(--text-secondary); }
+.panel-note { font-size: 12.5px; color: var(--text-secondary); }
 .head-right { display: flex; align-items: center; gap: 10px; }
 
 /* 时令切换 */
@@ -163,37 +187,39 @@ a:focus-visible,
 }
 .term-switch button {
     border: 0;
-    padding: 3px 11px;
+    padding: 4px 12px;
     border-radius: 6px;
     background: transparent;
     color: var(--text-secondary);
     font: inherit;
-    font-size: 11.5px;
+    font-size: 12.5px;
     line-height: 1.5;
     cursor: pointer;
     transition: background .2s ease, color .2s ease;
 }
 .term-switch button:hover { color: var(--primary-dark); }
 .term-switch button.active { background: var(--primary-soft-2); color: var(--primary-dark); font-weight: 600; }
-.term-label { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.term-label { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
 
 /* ---------- 班级公告 ---------- */
 .notice-list li {
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 11px 2px;
+    padding: 12px 2px;
 }
 .notice-list li:first-child { padding-top: 2px; }
 .notice-list li:last-child { padding-bottom: 2px; }
 .notice-list li + li { border-top: 1px solid #edf1f7; }
 .tag {
     flex: none;
-    margin-top: 1px;
+    min-width: 44px;
+    margin-top: 2px;
     padding: 2px 8px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.5;
+    text-align: center;
     color: var(--text-secondary);
     background: #f3f6fb;
     border: 1px solid var(--border);
@@ -202,38 +228,38 @@ a:focus-visible,
 }
 .tag.important { color: #1f56c7; background: var(--tag-soft); border-color: var(--tag-border); }
 .notice-body { flex: 1; min-width: 0; }
-.notice-body strong { font-size: 14px; font-weight: 600; }
-.notice-body p { margin-top: 3px; font-size: 12.5px; color: var(--text-secondary); }
-.notice-list time { flex: none; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notice-body strong { font-size: 15px; font-weight: 600; line-height: 1.5; }
+.notice-body p { margin-top: 4px; font-size: 13.5px; color: var(--text-secondary); }
+.notice-list time { flex: none; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- 课程表 ---------- */
 .table-wrap { overflow-x: auto; }
-.schedule-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; text-align: center; }
+.schedule-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; text-align: center; }
 .schedule-table th, .schedule-table td {
-    padding: 8px 6px;
+    padding: 9px 6px;
     border-bottom: 1px solid #edf1f7;
     white-space: nowrap;
 }
 .schedule-table thead th {
     font-weight: 600;
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 13px;
     background: #f3f6fb;
     border-bottom: 1px solid var(--border);
 }
 .schedule-table thead th:first-child { border-radius: 8px 0 0 8px; }
 .schedule-table thead th:last-child { border-radius: 0 8px 8px 0; }
-.schedule-table tbody th { color: var(--text-secondary); font-weight: 500; width: 36px; }
+.schedule-table tbody th { color: var(--text-secondary); font-weight: 500; width: 42px; font-size: 13px; }
 .schedule-table tbody tr:hover td:not(.merged):not(.is-today) { background: #f9fbfe; }
 .schedule-table td { color: var(--text); transition: background .15s ease; }
 .schedule-table td.time {
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
     letter-spacing: -.2px;
 }
-.schedule-table td strong { display: block; font-weight: 600; line-height: 1.3; }
-.schedule-table td small { display: block; font-size: 10px; color: var(--text-secondary); line-height: 1.3; }
+.schedule-table td strong { display: block; font-weight: 600; line-height: 1.35; }
+.schedule-table td small { display: block; font-size: 12px; color: var(--text-secondary); line-height: 1.35; }
 .schedule-table td.merged { color: var(--text-secondary); }
 .schedule-table [data-day].is-today {
     color: var(--primary-dark);
@@ -250,24 +276,30 @@ a:focus-visible,
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 6px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 .day-tabs button {
-    padding: 7px 0;
+    padding: 8px 0;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface-soft);
     color: var(--text-secondary);
     font: inherit;
-    font-size: 12.5px;
+    font-size: 13px;
     cursor: pointer;
     transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.day-tabs button.is-today {
+    background: var(--primary-soft);
+    border-color: var(--tag-border);
+    color: var(--primary-dark);
+    font-weight: 600;
 }
 .day-tabs button.active {
     background: var(--primary);
     border-color: var(--primary);
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
 }
 .day-tabs button.is-today::after {
     content: "";
@@ -278,27 +310,32 @@ a:focus-visible,
     background: currentColor;
     vertical-align: middle;
 }
+.day-caption {
+    margin: 0 2px 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
 .day-list { border-top: 1px solid var(--border); }
 .day-row {
     display: grid;
-    grid-template-columns: 38px 86px 1fr;
+    grid-template-columns: 42px 88px 1fr;
     gap: 8px;
     align-items: center;
-    padding: 8px 2px;
+    padding: 9px 2px;
     border-bottom: 1px solid #edf1f7;
-    font-size: 12.5px;
+    font-size: 13.5px;
 }
 .day-row:last-child { border-bottom: none; }
-.day-row .d-no { color: var(--text-secondary); font-size: 11.5px; white-space: nowrap; }
+.day-row .d-no { color: var(--text-secondary); font-size: 12.5px; white-space: nowrap; }
 .day-row .d-time {
     color: var(--text-secondary);
-    font-size: 10.5px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 .day-row .d-course { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .day-row .d-course strong { font-weight: 600; }
-.day-row .d-course small { font-size: 10.5px; color: var(--text-secondary); }
+.day-row .d-course small { font-size: 12.5px; color: var(--text-secondary); }
 .day-row.is-merged .d-course { color: var(--text-secondary); }
 
 /* ---------- 折叠栏目 ---------- */
@@ -354,15 +391,15 @@ a:focus-visible,
 .panel-head.is-toggle:hover .chev { border-color: var(--primary); }
 
 /* ---------- 班委 / 课代表 / 值日班长卡片 ---------- */
-.grid-empty { grid-column: 1 / -1; font-size: 12px; color: var(--text-secondary); }
+.grid-empty { grid-column: 1 / -1; font-size: 13px; color: var(--text-secondary); }
 .member-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 22vw, 210px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(158px, 22vw, 220px), 1fr));
     gap: 10px;
 }
 .member-role {
     position: relative;
-    padding: 10px 12px 11px;
+    padding: 11px 13px 12px;
     background: var(--surface-soft);
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -377,8 +414,8 @@ a:focus-visible,
 .role-title {
     display: inline-block;
     margin-bottom: 8px;
-    padding: 2px 8px;
-    font-size: 11px;
+    padding: 2px 9px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.5;
     color: var(--primary-dark);
@@ -391,14 +428,14 @@ a:focus-visible,
     display: inline-flex;
     align-items: center;
     min-width: 0;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
 }
 
 /* 值日班长：普通项是平铺信息，不做成可点击卡片；只有今天高亮 */
 .duty-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(122px, 17vw, 168px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 17vw, 176px), 1fr));
     gap: 6px 8px;
 }
 .duty-day {
@@ -410,7 +447,7 @@ a:focus-visible,
 .duty-label {
     display: block;
     margin-bottom: 5px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
     letter-spacing: .3px;
@@ -419,10 +456,10 @@ a:focus-visible,
 .duty-day.is-today .duty-label { color: var(--primary-dark); font-weight: 700; }
 .duty-day .role-people { gap: 5px 10px; }
 
-/* ---------- 花名册 ---------- */
+/* ---------- 花名册：按座号顺序，点每个人复制 ---------- */
 .roster-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(118px, 12.5vw, 140px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
     gap: 6px 8px;
 }
 .student-item {
@@ -430,44 +467,49 @@ a:focus-visible,
     align-items: center;
     gap: 6px;
     min-width: 0;
-    padding: 5px 8px;
-    background: var(--surface-soft);
-    border: 1px solid #e6ecf4;
+    padding: 7px 10px;
+    background: #f5f8fd;
+    border: 1px solid #e6edf7;
     border-radius: 8px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background .2s ease, border-color .2s ease;
+}
+.student-item:hover { background: #fff; border-color: #bcd2f6; }
+.student-item:active { background: var(--primary-soft); }
+.student-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.student-no {
+    flex: none;
+    min-width: 18px;
+    text-align: right;
+    color: var(--text-secondary);
     font-size: 12px;
-    transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+    font-variant-numeric: tabular-nums;
 }
-.student-item:hover {
-    background: #fff;
-    border-color: #bcd2f6;
-    box-shadow: 0 2px 8px rgba(20, 45, 90, .07);
-}
-.student-no { flex: none; color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
-.student-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.student-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .student-status {
     flex: none;
-    margin-left: auto;
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 1.6;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-secondary);
 }
-.student-status.walk { color: var(--primary-dark); background: var(--primary-soft); }
-.student-status.board { color: var(--warn); background: var(--warn-soft); }
-.student-status.unknown { color: #6b7a90; background: #eaeef4; }
+.student-status.is-walk { color: var(--primary); }
+.student-status.is-board { color: #b45309; }
+.student-status.is-pending { color: #94a3b8; }
 
 /* ---------- 联系班级 ---------- */
-.contact-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.contact-card.wide { grid-column: 1 / -1; }
+.contact-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .contact-card {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
+    gap: 14px;
+    padding: 16px 18px;
     background: var(--surface-soft);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 14px;
     transition: transform .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 a.contact-card:hover,
@@ -485,43 +527,42 @@ a.contact-card:hover,
     cursor: pointer;
 }
 .copy-card:active { transform: translateY(0); }
-.contact-card > svg { width: 34px; height: 34px; flex: none; }
+.contact-card > svg { width: 40px; height: 40px; flex: none; }
 .c-icon {
     display: grid;
     place-items: center;
-    width: 36px; height: 36px;
+    width: 42px; height: 42px;
     flex: none;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--primary);
     color: #fff;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 700;
 }
 .c-text { display: flex; flex-direction: column; line-height: 1.45; min-width: 0; }
-.c-text strong { font-size: 14px; font-weight: 600; }
-.c-text small { color: var(--text-secondary); font-size: 12px; }
+.c-text strong { font-size: 15px; font-weight: 600; }
+.c-text small { color: var(--text-secondary); font-size: 13px; }
 .c-copy {
     display: inline-flex;
     align-items: baseline;
     gap: 6px;
-    margin-top: 4px;
-    font-size: 12.5px;
+    margin-top: 5px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--primary-dark);
+    font-variant-numeric: tabular-nums;
     user-select: none;
 }
 .c-note {
     display: block;
-    margin-top: 4px;
-    font-size: 11.5px;
-    line-height: 1.55;
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.65;
     color: var(--text-secondary);
 }
 .contact-hint {
     margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    font-size: 11.5px;
+    font-size: 12.5px;
     line-height: 1.6;
     color: var(--text-secondary);
 }
@@ -532,7 +573,7 @@ a.contact-card:hover,
     padding: 16px 0 22px;
     border-top: 1px solid var(--border);
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 12.5px;
 }
 .footer-inner {
     display: flex;
@@ -550,7 +591,7 @@ a.contact-card:hover,
     border-radius: 8px;
     background: var(--danger-soft);
     color: #b02a2a;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.6;
 }
 .data-error code {
@@ -558,7 +599,7 @@ a.contact-card:hover,
     border-radius: 4px;
     background: #fff;
     font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 /* ---------- 复制气泡提示 ---------- */
@@ -572,7 +613,7 @@ a.contact-card:hover,
     background: rgba(28, 37, 54, .94);
     box-shadow: 0 8px 24px rgba(15, 30, 60, .25);
     color: #fff;
-    font-size: 12.5px;
+    font-size: 13px;
     opacity: 0;
     pointer-events: none;
     transform: translate(-50%, 8px);
@@ -588,10 +629,10 @@ a.contact-card:hover,
 @media (max-width: 860px) {
     .wrap { padding: 0 14px; }
     .panel-head { flex-wrap: wrap; gap: 6px; }
-    .overview { grid-template-columns: repeat(2, 1fr); }
-    .overview-item:nth-child(3) { border-left: none; }
-    .overview-item:nth-child(n+3) { border-top: 1px solid var(--border); }
-    .panel { padding: 14px; }
+    .panel { padding: 15px 15px 17px; }
+    .hero { padding: 20px 18px 18px; gap: 16px; }
+    .hero-title { font-size: 26px; }
+    .hero-mark { width: 68px; height: 68px; }
     .notice-list li { flex-wrap: wrap; row-gap: 4px; }
     .notice-list time { margin-left: auto; }
 }
@@ -599,6 +640,7 @@ a.contact-card:hover,
 @media (max-width: 720px) {
     .schedule-table-wrap { display: none; }
     .schedule-mobile { display: block; }
+    .hero-mark { display: none; }
 }
 
 @media (max-width: 560px) {
@@ -608,13 +650,26 @@ a.contact-card:hover,
     .site-header.scrolled .header-inner { height: 52px; }
     .brand-name { font-size: 16px; }
     .brand-mark { width: 26px; height: 26px; }
-    .overview-item { padding: 11px 14px; }
-    .overview-item .v { font-size: 15px; }
-    .panel-head h2 { font-size: 15px; }
+
+    .hero { margin-top: 14px; padding: 18px 16px 16px; }
+    .hero-title { font-size: 24px; letter-spacing: .6px; }
+    .hero-school { font-size: 12.5px; letter-spacing: .8px; }
+    .overview { margin-top: 12px; gap: 6px 16px; }
+    .overview-item .k { font-size: 12px; }
+    .overview-item .v { font-size: 13.5px; }
+
+    .panel-head h2 { font-size: 16px; }
+    .panel-head h2::before { height: 16px; }
+    .term-switch button { padding: 3px 9px; font-size: 12px; }
+    .term-label { font-size: 12px; }
+
     /* 花名册两列 */
-    .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 6px; }
+    .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
     /* 联系卡片单列 */
     .contact-row { grid-template-columns: 1fr; }
+    .contact-card { padding: 14px; }
+
     /* 页脚可折两行：班级信息一行，管理员入口靠右 */
     .footer-inner { row-gap: 4px; }
     .footer-text { flex-basis: 100%; }
@@ -622,10 +677,10 @@ a.contact-card:hover,
 }
 
 @media (max-width: 480px) {
-    .day-row { grid-template-columns: 42px 82px 1fr; gap: 6px; padding: 7px 0; }
-    .student-item { padding: 5px 6px; gap: 5px; }
-    .student-no { font-size: 10px; }
-    .student-name { font-size: 12.5px; }
+    .day-row { grid-template-columns: 40px 86px 1fr; gap: 6px; padding: 8px 0; }
+    .student-item { padding: 6px 7px; gap: 5px; }
+    .student-name { font-size: 13px; }
+    .panel { padding: 14px 13px 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -659,10 +714,10 @@ body.admin-mode .site-footer { display: none; }
 .admin-area { padding-top: 18px; padding-bottom: 84px; }
 
 .btn-primary, .btn-ghost {
-    padding: 7px 14px;
+    padding: 8px 15px;
     border-radius: 8px;
     font: inherit;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -700,8 +755,8 @@ body.admin-mode .site-footer { display: none; }
     from { opacity: 0; transform: translateY(8px) scale(.98); }
     to { opacity: 1; transform: none; }
 }
-.admin-dialog h3 { font-size: 17px; font-weight: 700; }
-.admin-tip { margin-top: 5px; font-size: 12px; color: var(--text-secondary); }
+.admin-dialog h3 { font-size: 18px; font-weight: 700; }
+.admin-tip { margin-top: 5px; font-size: 13px; color: var(--text-secondary); }
 .admin-input {
     width: 100%;
     margin-top: 14px;
@@ -711,11 +766,11 @@ body.admin-mode .site-footer { display: none; }
     background: var(--surface-soft);
     color: var(--text);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
 .admin-input:focus { outline: none; background: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47, 107, 216, .16); }
-.admin-error { margin-top: 8px; font-size: 12px; color: var(--danger); font-weight: 600; }
+.admin-error { margin-top: 8px; font-size: 13px; color: var(--danger); font-weight: 600; }
 .admin-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 /* 底部管理栏 */
@@ -737,12 +792,12 @@ body.admin-mode .site-footer { display: none; }
     box-shadow: 0 12px 32px rgba(15, 35, 80, .18);
 }
 .admin-bar[hidden] { display: none; }
-.admin-bar-label { font-size: 12px; font-weight: 700; color: var(--primary-dark); white-space: nowrap; }
+.admin-bar-label { font-size: 12.5px; font-weight: 700; color: var(--primary-dark); white-space: nowrap; }
 .admin-bar-status {
     flex: 1;
     min-width: 0;
     max-width: 380px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;
@@ -779,7 +834,7 @@ body.admin-mode .site-footer { display: none; }
 
 .afield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .afield.wide { grid-column: 1 / -1; }
-.afield > span { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+.afield > span { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
 .afield.sm { flex: 0 1 160px; }
 .afield.xs { flex: 0 0 92px; }
 .afield input, .afield select, .afield textarea {
@@ -790,7 +845,7 @@ body.admin-mode .site-footer { display: none; }
     background: #fff;
     color: var(--text);
     font: inherit;
-    font-size: 12.5px;
+    font-size: 13px;
     line-height: 1.5;
     transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
@@ -807,7 +862,7 @@ body.admin-mode .site-footer { display: none; }
     align-items: center;
     gap: 5px;
     padding: 7px 0;
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--text-secondary);
     cursor: pointer;
     user-select: none;
@@ -818,7 +873,7 @@ body.admin-mode .site-footer { display: none; }
 .adays { margin-bottom: 8px; }
 .adays.is-five { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .adays[hidden] { display: none; }
-.ahint { font-size: 11px; color: var(--text-secondary); opacity: .85; }
+.ahint { font-size: 12px; color: var(--text-secondary); opacity: .85; }
 
 .arow-del {
     flex: none;
@@ -828,7 +883,7 @@ body.admin-mode .site-footer { display: none; }
     background: #fff;
     color: var(--danger);
     font: inherit;
-    font-size: 11.5px;
+    font-size: 12px;
     cursor: pointer;
     transition: background .2s ease, border-color .2s ease;
 }
@@ -842,7 +897,7 @@ body.admin-mode .site-footer { display: none; }
     background: #fff;
     color: var(--primary-dark);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     transition: background .2s ease, border-color .2s ease;
@@ -867,7 +922,7 @@ body.admin-mode .site-footer { display: none; }
     transition: border-color .2s ease, background .2s ease;
 }
 .rrow:focus-within { background: #fff; border-color: #a9c5f4; }
-.rrow .rno { flex: none; width: 20px; font-size: 10px; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+.rrow .rno { flex: none; width: 20px; font-size: 11px; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
 .rrow .rno::before { content: counter(rno); }
 .rrow input[type="text"] {
     flex: 1;
@@ -878,7 +933,7 @@ body.admin-mode .site-footer { display: none; }
     background: #fff;
     color: var(--text);
     font: inherit;
-    font-size: 12px;
+    font-size: 12.5px;
 }
 .rrow select {
     flex: none;
@@ -889,10 +944,10 @@ body.admin-mode .site-footer { display: none; }
     background: #fff;
     color: var(--text);
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
 }
 .rrow input:focus, .rrow select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47, 107, 216, .14); }
-.rrow .arow-del { padding: 5px 8px; font-size: 11px; }
+.rrow .arow-del { padding: 5px 8px; font-size: 12px; }
 
 @media (max-width: 560px) {
     .admin-bar { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; width: calc(100vw - 24px); }
