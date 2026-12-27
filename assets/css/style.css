@@ -670,10 +670,11 @@ a.contact-card:hover,
     .contact-row { grid-template-columns: 1fr; }
     .contact-card { padding: 14px; }
 
-    /* 页脚可折两行：班级信息一行，管理员入口靠右 */
-    .footer-inner { row-gap: 4px; }
-    .footer-text { flex-basis: 100%; }
-    .admin-entry { margin-left: auto; }
+    /* 页脚保持单行：信息在左，管理员入口在右，不单独掉到第二行 */
+    .site-footer { font-size: 12px; }
+    .footer-inner { gap: 2px 10px; flex-wrap: nowrap; }
+    .footer-text { flex: 1 1 auto; }
+    .admin-entry { flex: none; }
 }
 
 @media (max-width: 480px) {
